@@ -29,35 +29,20 @@ export function ShopkeeperShowcase({
   return (
     <section
       id="shopkeepers"
-      className="relative overflow-hidden py-16 sm:py-20 pak-startup-bg border-t border-[#C5A059]/35"
+      className="py-16 sm:py-20 bg-[#FAF7F2] border-t border-[#E6DED2]"
     >
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <img
-          src="/assets/aistudio/image_a1c9a587.png"
-          alt=""
-          className="w-full h-full object-cover object-center scale-[1.58] opacity-70"
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(115deg, rgba(1,52,24,0.82) 0%, rgba(11,88,48,0.52) 48%, rgba(247,244,234,0.72) 100%)',
-          }}
-        />
-      </div>
-
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="max-w-2xl">
-            <p className="text-[12.5px] font-semibold tracking-[0.08em] uppercase text-[#F4E2B5] mb-2">
+            <p className="text-[12.5px] font-semibold tracking-[0.08em] uppercase text-[#52565E] mb-2">
               {lang === 'ur' ? 'دکاندار اور چھوٹے کاروباری قرضے' : 'Retail & Local Commerce Track'}
             </p>
-            <h2 className="font-display text-3xl sm:text-5xl font-semibold text-white tracking-tight leading-[1.08] drop-shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
+            <h2 className="font-display text-3xl sm:text-5xl font-medium text-[#1D1F22] tracking-tight leading-[1.08]">
               {lang === 'ur'
                 ? 'دکانداروں، بیکری اور چھوٹے کاروبار کے لیے آسان فنانس'
                 : 'Built for shopkeepers & everyday businesses'}
             </h2>
-            <p className="mt-3 text-[15.5px] text-white/90">
+            <p className="mt-3 text-[15.5px] text-[#52565E]">
               Working capital and equipment financing for grocery stores, mobile repair counters, bakeries, cafés, and community pharmacies.
             </p>
           </div>

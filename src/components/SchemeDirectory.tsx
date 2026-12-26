@@ -67,35 +67,20 @@ export function SchemeDirectory({
   return (
     <section
       id="schemes"
-      className="relative overflow-hidden py-16 sm:py-20 pak-startup-bg border-t border-[#C5A059]/35"
+      className="py-16 sm:py-20 bg-[#F6F2EC] border-t border-[#E6DED2]"
     >
-      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-        <img
-          src="/assets/aistudio/image_a1c9a587.png"
-          alt=""
-          className="w-full h-full object-cover object-center scale-[1.58] opacity-65"
-        />
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(122deg, rgba(1,52,24,0.84) 0%, rgba(12,86,47,0.52) 45%, rgba(248,245,235,0.78) 100%)',
-          }}
-        />
-      </div>
-
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-2xl">
-            <p className="text-[12.5px] font-semibold tracking-[0.08em] uppercase text-[#F4E2B5] mb-2">
+            <p className="text-[12.5px] font-semibold tracking-[0.08em] uppercase text-[#52565E] mb-2">
               {lang === 'ur' ? 'فنانسنگ پروگرام ڈائریکٹری' : 'Business & Startup Funding'}
             </p>
-            <h2 className="font-display text-3xl sm:text-5xl font-semibold text-white tracking-tight leading-[1.08] drop-shadow-[0_2px_12px_rgba(0,0,0,0.22)]">
+            <h2 className="font-display text-3xl sm:text-5xl font-medium text-[#1D1F22] tracking-tight leading-[1.08]">
               {lang === 'ur'
                 ? 'کاروباری اور زرعی قرضہ اسکیمیں'
                 : 'Explore schemes by category & province'}
             </h2>
-            <p className="mt-3 text-[15.5px] text-white/90">
+            <p className="mt-3 text-[15.5px] text-[#52565E]">
               Compare official loan ceilings, fixed markup tiers, participating banks, and flexible repayment tenures.
             </p>
           </div>
@@ -108,7 +93,7 @@ export function SchemeDirectory({
               id="directory-province"
               value={selectedProvince}
               onChange={(e) => onProvinceChange(e.target.value)}
-              className="h-10 px-4 rounded-full border border-[#C5A059]/60 bg-white text-[13.5px] font-medium text-[#013D1C] focus:outline-none focus:border-[#01411C] cursor-pointer shadow-sm"
+              className="h-10 px-4 rounded-full border border-[#DDD4C6] bg-white text-[13.5px] font-medium text-[#1D1F22] focus:outline-none focus:border-[#1D1F22] cursor-pointer shadow-sm"
             >
               {PROVINCES.map((prov) => (
                 <option key={prov} value={prov}>
@@ -121,7 +106,7 @@ export function SchemeDirectory({
               <button
                 type="button"
                 onClick={onClearFilters}
-                className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-[13px] font-medium bg-white/85 text-[#013D1C] hover:bg-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full text-[13px] font-medium bg-white border border-[#DDD4C6] text-[#1D1F22] hover:bg-[#EFE9DF] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>Reset</span>
@@ -146,8 +131,8 @@ export function SchemeDirectory({
                 onClick={() => onCategoryChange(cat)}
                 className={`px-4 py-2 text-[13px] font-semibold rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                   active
-                    ? 'bg-[#013B1A] text-[#F4E2B5] border border-[#C5A059]/65 shadow-sm'
-                    : 'bg-white/90 border border-white/60 text-[#013D1C] hover:bg-white'
+                    ? 'bg-[#1D1F22] text-white border border-[#1D1F22] shadow-sm'
+                    : 'bg-white border border-[#DDD4C6] text-[#1D1F22] hover:bg-[#EFE9DF]'
                 }`}
               >
                 {cat}
@@ -156,7 +141,7 @@ export function SchemeDirectory({
           })}
         </div>
 
-        <div className="mt-3 text-[13px] font-medium text-white/90 tabular-nums drop-shadow-[0_1px_4px_rgba(0,0,0,0.3)]">
+        <div className="mt-3 text-[13px] font-medium text-[#52565E] tabular-nums">
           Showing {filtered.length} of {FINANCE_SCHEMES.length} schemes
           {selectedProvince !== 'All Pakistan' ? ` · ${selectedProvince}` : ''}
           {query ? ` · Matching "${searchQuery.trim()}"` : ''}

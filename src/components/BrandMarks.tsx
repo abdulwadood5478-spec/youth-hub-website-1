@@ -113,7 +113,7 @@ export function PakistanIdentityLockup({
       className={`inline-flex items-center gap-3 px-4 py-2 rounded-full border backdrop-blur-sm ${
         isLight
           ? 'bg-[#012E14]/55 border-[#E4C886]/45 text-[#F4E2B5]'
-          : 'bg-white/10 border-[#E4C886]/30 text-[#F4E2B5]'
+          : 'bg-white/85 border-[#D8CFC2] text-[#01411C] shadow-[0_4px_16px_rgba(29,31,34,0.06)]'
       }`}
     >
       <PakistanFlag className="w-8 h-8 shrink-0" />
@@ -121,7 +121,7 @@ export function PakistanIdentityLockup({
         <p className="text-[10.5px] sm:text-[11px] font-bold tracking-[0.12em] uppercase">
           Islamic Republic of Pakistan
         </p>
-        <p className="text-[10px] tracking-[0.04em] text-white/80">
+        <p className={`text-[10px] tracking-[0.04em] ${isLight ? 'text-white/80' : 'text-[#52565E]'}`}>
           Youth Business &amp; Agricultural Finance
         </p>
       </div>

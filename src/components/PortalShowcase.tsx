@@ -11,7 +11,12 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { LanguageMode, SystemSettings } from '../types';
-import { ACHIEVEMENTS, LEADERSHIP_OFFICES, SEO_HASHTAGS, hashtagToSearchTerm } from '../data/schemes';
+import {
+  ACHIEVEMENTS,
+  LEADERSHIP_OFFICES,
+  SEO_HASHTAG_GROUPS,
+  hashtagToSearchTerm,
+} from '../data/schemes';
 import { FlowWaves } from './FlowWaves';
 import { PakistanFlag, PartnerLogosMarquee } from './BrandMarks';
 
@@ -161,6 +166,53 @@ export function PortalShowcase({
         </div>
       </section>
 
+      {/* Single Unified, Auto-Adjusting Background-Optimized Hashtag Section */}
+      <section
+        id="all-hashtags"
+        aria-label="All loan, business loan, government loan, and agriculture scheme hashtags"
+        className="relative overflow-hidden bg-[#ECE6DC]/65 border-t border-[#DFD6C7] py-10 sm:py-12"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
+            <div>
+              <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#01411C]/65">
+                Search &amp; Discovery Topics
+              </p>
+              <h2 className="font-display text-2xl sm:text-[28px] font-medium text-[#1D1F22]/85 tracking-tight">
+                {lang === 'ur'
+                  ? 'قرضہ، کاروبار، سرکاری اور زرعی تلاش کے تمام ٹیگز'
+                  : 'All loan, business, govt & agri finance hashtags'}
+              </h2>
+            </div>
+            <p className="text-[12px] text-[#6B6F76]/85">
+              Click any topic to filter matching schemes automatically.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-x-6 gap-y-5">
+            {SEO_HASHTAG_GROUPS.map((group) => (
+              <div key={group.label} className="min-w-0">
+                <h3 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#01411C]/60 mb-2">
+                  {group.label}
+                </h3>
+                <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-[11.5px] leading-relaxed text-[#4B504D]/75">
+                  {group.tags.map((tag) => (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => onSelectHashtag?.(hashtagToSearchTerm(tag))}
+                      className="hover:text-[#01411C] hover:underline underline-offset-2 transition-colors text-left cursor-pointer"
+                    >
+                      {tag}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Deep Obsidian Luxury Footer */}
       <footer className="bg-[#15171A] text-white/80 py-11">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
@@ -200,28 +252,6 @@ export function PortalShowcase({
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>Admin</span>
               </button>
-            </div>
-          </div>
-
-          <div
-            id="all-hashtags"
-            className="pt-5 border-t border-white/10"
-            aria-label="All loan, business loan, government loan, and agriculture scheme hashtags"
-          >
-            <p className="text-[11px] uppercase tracking-[0.14em] text-[#E5CFA9]/80 font-semibold mb-2.5">
-              Popular Loan, Business Loan, Government Loan &amp; Agri Searches
-            </p>
-            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12px] text-white/55">
-              {SEO_HASHTAGS.map((tag) => (
-                <button
-                  key={tag}
-                  type="button"
-                  onClick={() => onSelectHashtag?.(hashtagToSearchTerm(tag))}
-                  className="hover:text-white transition-colors cursor-pointer"
-                >
-                  {tag}
-                </button>
-              ))}
             </div>
           </div>
         </div>
