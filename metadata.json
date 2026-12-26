@@ -1,0 +1,6 @@
+{
+  "name": "Digital Youth Hub and Business or Agricultural Finance Scheme",
+  "description": "Pakistan's Digital Youth Hub and Business or Agricultural Finance Scheme portal featuring official PMYB&ALS guidelines, shopkeeper and small business financing, low-interest agricultural loan tables, interactive loan calculator, application tracking, search and province filters, and role-based authentication.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

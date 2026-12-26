@@ -1,0 +1,227 @@
+{
+  "entities": {
+    "SystemSettings": {
+      "title": "System Settings",
+      "description": "Public portal configuration including Apply Now external link, announcement, helpline details, and tier markup rates.",
+      "type": "object",
+      "properties": {
+        "applyPortalUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional external HTTPS/HTTP portal URL opened when clicking Apply Now."
+        },
+        "portalLinkLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "announcement": {
+          "type": "string",
+          "maxLength": 320
+        },
+        "applicationsOpen": {
+          "type": "boolean"
+        },
+        "helplinePhone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "helplineEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "tierRates": {
+          "type": "object",
+          "properties": {
+            "tier1Rate": { "type": "number" },
+            "tier1Max": { "type": "number" },
+            "tier2Rate": { "type": "number" },
+            "tier2Max": { "type": "number" },
+            "tier3Rate": { "type": "number" },
+            "tier3Max": { "type": "number" }
+          }
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "applyPortalUrl",
+        "portalLinkLabel",
+        "applicationsOpen",
+        "helplinePhone",
+        "helplineEmail",
+        "tierRates",
+        "updatedAt"
+      ]
+    },
+    "LoanApplication": {
+      "title": "Loan Application",
+      "description": "Non-PII financing application tracking record visible to the owner, admin, and exact tracking-ID lookup.",
+      "type": "object",
+      "properties": {
+        "trackingId": {
+          "type": "string",
+          "pattern": "^DYH-[0-9]{4}-[0-9]{4,6}$",
+          "maxLength": 24
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "applicantName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "province": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "city": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "schemeTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["Tier 1", "Tier 2", "Tier 3"]
+        },
+        "requestedAmount": {
+          "type": "number"
+        },
+        "tenureYears": {
+          "type": "number"
+        },
+        "bankPartner": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Submitted",
+            "Bank Verification",
+            "eCIB Check",
+            "Field Appraisal",
+            "Approved",
+            "Disbursed",
+            "Needs Info"
+          ]
+        },
+        "officerNote": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "timeline": {
+          "type": "array",
+          "description": "Bounded timeline milestones (max 25 entries)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "trackingId",
+        "ownerUid",
+        "applicantName",
+        "province",
+        "city",
+        "category",
+        "schemeTitle",
+        "tier",
+        "requestedAmount",
+        "tenureYears",
+        "bankPartner",
+        "status",
+        "officerNote",
+        "timeline",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ApplicationContact": {
+      "title": "Application Private Contact Info",
+      "description": "Split PII contact details restricted strictly to the application owner and admin.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "applicantEmail": { "type": "string", "maxLength": 160 },
+        "applicantPhone": { "type": "string", "maxLength": 24 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "applicantEmail", "applicantPhone", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Non-PII account profile metadata with strict role and status gating.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "province": { "type": "string", "maxLength": 48 },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "lastLoginAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "province", "role", "status", "createdAt", "lastLoginAt"]
+    },
+    "UserPrivateContact": {
+      "title": "User Private Contact Info",
+      "description": "Split PII user contact details restricted strictly to the owner and admin.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "phone", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SystemSettings" },
+      "description": "Portal-wide configuration document (id: 'public'). Public read, admin write."
+    },
+    "/applications/{trackingId}": {
+      "schema": { "$ref": "#/entities/LoanApplication" },
+      "description": "Non-PII application tracking records keyed by DYH-YYYY-XXXX. Exact-ID public lookup, owner/admin list, verified create, admin status updates."
+    },
+    "/applications/{trackingId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/ApplicationContact" },
+      "description": "Private PII contact info (id: 'contact'). Strictly owner or admin read/write."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User account profiles. Owner read/create (role locked to 'user'), admin read/list/update/delete."
+    },
+    "/users/{uid}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateContact" },
+      "description": "Private user PII contact details (id: 'contact'). Strictly owner or admin read/write."
+    },
+    "/admins/{uid}": {
+      "schema": { "type": "object" },
+      "description": "Trusted admin marker documents. Read-only to owner/admin, never writable from client SDK."
+    }
+  }
+}

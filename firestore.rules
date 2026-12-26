@@ -1,0 +1,282 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny all by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTrackingId(id) {
+      return id is string && id.size() >= 10 && id.size() <= 24 && id.matches('^DYH-[0-9]{4}-[0-9]{4,6}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'moeezjutt2000@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidTierRates(rates) {
+      return rates is map
+        && rates.keys().hasAll(['tier1Rate', 'tier1Max', 'tier2Rate', 'tier2Max', 'tier3Rate', 'tier3Max'])
+        && rates.keys().hasOnly(['tier1Rate', 'tier1Max', 'tier2Rate', 'tier2Max', 'tier3Rate', 'tier3Max'])
+        && rates.tier1Rate is number && rates.tier1Rate >= 0 && rates.tier1Rate <= 25
+        && rates.tier2Rate is number && rates.tier2Rate >= 0 && rates.tier2Rate <= 25
+        && rates.tier3Rate is number && rates.tier3Rate >= 0 && rates.tier3Rate <= 25
+        && rates.tier1Max is number && rates.tier1Max >= 50000 && rates.tier1Max <= 7500000
+        && rates.tier2Max is number && rates.tier2Max >= 50000 && rates.tier2Max <= 7500000
+        && rates.tier3Max is number && rates.tier3Max >= 50000 && rates.tier3Max <= 7500000;
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+          'applyPortalUrl', 'portalLinkLabel', 'announcement',
+          'applicationsOpen', 'helplinePhone', 'helplineEmail',
+          'tierRates', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'applyPortalUrl', 'portalLinkLabel', 'announcement',
+          'applicationsOpen', 'helplinePhone', 'helplineEmail',
+          'tierRates', 'updatedAt'
+        ])
+        && data.applyPortalUrl is string && data.applyPortalUrl.size() <= 500
+        && (data.applyPortalUrl == '' || data.applyPortalUrl.matches('^https?://.*'))
+        && data.portalLinkLabel is string && data.portalLinkLabel.size() >= 1 && data.portalLinkLabel.size() <= 80
+        && data.announcement is string && data.announcement.size() <= 320
+        && data.applicationsOpen is bool
+        && data.helplinePhone is string && data.helplinePhone.size() <= 32
+        && data.helplineEmail is string && data.helplineEmail.size() <= 120
+        && isValidTierRates(data.tierRates)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStatus(status) {
+      return status in [
+        'Submitted',
+        'Bank Verification',
+        'eCIB Check',
+        'Field Appraisal',
+        'Approved',
+        'Disbursed',
+        'Needs Info'
+      ];
+    }
+
+    function isValidApplication(data, trackingId) {
+      return data.keys().hasAll([
+          'trackingId', 'ownerUid', 'applicantName', 'province', 'city',
+          'category', 'schemeTitle', 'tier', 'requestedAmount', 'tenureYears',
+          'bankPartner', 'status', 'officerNote', 'timeline', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'trackingId', 'ownerUid', 'applicantName', 'province', 'city',
+          'category', 'schemeTitle', 'tier', 'requestedAmount', 'tenureYears',
+          'bankPartner', 'status', 'officerNote', 'timeline', 'createdAt', 'updatedAt'
+        ])
+        && data.trackingId is string && data.trackingId == trackingId && isValidTrackingId(data.trackingId)
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.applicantName is string && data.applicantName.size() >= 2 && data.applicantName.size() <= 80
+        && data.province is string && data.province.size() >= 2 && data.province.size() <= 48
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 60
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 60
+        && data.schemeTitle is string && data.schemeTitle.size() >= 2 && data.schemeTitle.size() <= 120
+        && data.tier in ['Tier 1', 'Tier 2', 'Tier 3']
+        && data.requestedAmount is number && data.requestedAmount >= 50000 && data.requestedAmount <= 7500000
+        && data.tenureYears is number && data.tenureYears >= 1 && data.tenureYears <= 8
+        && data.bankPartner is string && data.bankPartner.size() >= 2 && data.bankPartner.size() <= 80
+        && isValidStatus(data.status)
+        && data.officerNote is string && data.officerNote.size() <= 280
+        && data.timeline is list && data.timeline.size() >= 1 && data.timeline.size() <= 25
+        && data.timeline[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAppContact(data) {
+      return data.keys().hasAll(['ownerUid', 'applicantEmail', 'applicantPhone', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'applicantEmail', 'applicantPhone', 'updatedAt'])
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.applicantEmail is string && data.applicantEmail.size() >= 3 && data.applicantEmail.size() <= 160
+        && data.applicantPhone is string && data.applicantPhone.size() <= 24
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['uid', 'fullName', 'province', 'role', 'status', 'createdAt', 'lastLoginAt'])
+        && data.keys().hasOnly(['uid', 'fullName', 'province', 'role', 'status', 'createdAt', 'lastLoginAt'])
+        && data.uid is string && data.uid == uid && isValidId(data.uid)
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80
+        && data.province is string && data.province.size() <= 48
+        && data.role in ['user', 'admin']
+        && data.status in ['active', 'suspended']
+        && data.createdAt is timestamp
+        && data.lastLoginAt is timestamp;
+    }
+
+    function isValidUserContact(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'phone', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'phone', 'updatedAt'])
+        && data.uid is string && data.uid == uid && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.phone is string && data.phone.size() <= 24
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Connectivity Probe ---
+    match /test/connection {
+      allow get: if true;
+      allow write: if false;
+    }
+
+    // --- Public Portal Settings ---
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'public';
+      allow list: if false;
+      allow create: if isAdmin() && settingId == 'public'
+        && isValidSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && settingId == 'public'
+        && isValidSettings(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'applyPortalUrl', 'portalLinkLabel', 'announcement',
+          'applicationsOpen', 'helplinePhone', 'helplineEmail',
+          'tierRates', 'updatedAt'
+        ])
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // --- Applications (Non-PII Summary) ---
+    match /applications/{trackingId} {
+      // Anyone with the exact DYH-YYYY-XXXX ID can view its status (no PII stored here)
+      allow get: if isValidTrackingId(trackingId);
+      // List strictly scoped: Admins see ALL applications together; users see only their own
+      allow list: if isAdmin() || (isVerified() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isVerified()
+        && isValidTrackingId(trackingId)
+        && isValidApplication(incoming(), trackingId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            incoming().ownerUid == request.auth.uid &&
+            incoming().status == 'Submitted'
+          )
+        );
+
+      allow update: if isValidTrackingId(trackingId)
+        && isValidApplication(incoming(), trackingId)
+        && incoming().trackingId == existing().trackingId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'officerNote', 'timeline', 'updatedAt'
+        ]);
+
+      allow delete: if isValidTrackingId(trackingId) && isAdmin();
+
+      // Split PII Contact Subcollection (Owner or Admin only)
+      match /private/{docId} {
+        allow get: if isValidTrackingId(trackingId) && isValidId(docId) && docId == 'contact'
+          && (isAdmin() || (isVerified() && get(/databases/$(database)/documents/applications/$(trackingId)).data.ownerUid == request.auth.uid));
+        allow list: if false;
+        allow create: if isVerified()
+          && isValidTrackingId(trackingId) && isValidId(docId) && docId == 'contact'
+          && isValidAppContact(incoming())
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            incoming().ownerUid == request.auth.uid
+          );
+        allow update: if isValidTrackingId(trackingId) && isValidId(docId) && docId == 'contact'
+          && isValidAppContact(incoming())
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().updatedAt == request.time
+          && (isAdmin() || (isVerified() && existing().ownerUid == request.auth.uid))
+          && incoming().diff(existing()).affectedKeys().hasOnly(['applicantEmail', 'applicantPhone', 'updatedAt']);
+        allow delete: if isValidTrackingId(trackingId) && isValidId(docId) && docId == 'contact' && isAdmin();
+      }
+    }
+
+    // --- User Profiles (Non-PII) ---
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerified() && request.auth.uid == uid));
+      allow list: if isAdmin();
+
+      allow create: if isVerified()
+        && isValidId(uid) && request.auth.uid == uid
+        && isValidUserProfile(incoming(), uid)
+        && incoming().role == 'user'
+        && incoming().status == 'active'
+        && incoming().createdAt == request.time
+        && incoming().lastLoginAt == request.time;
+
+      allow update: if isValidId(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'status', 'fullName', 'province', 'lastLoginAt'])) ||
+          (isVerified() && request.auth.uid == uid
+            && incoming().role == existing().role
+            && incoming().status == existing().status
+            && incoming().lastLoginAt == request.time
+            && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'province', 'lastLoginAt']))
+        );
+
+      allow delete: if isValidId(uid) && isAdmin();
+
+      // Split User Private Contact Subcollection (Owner or Admin only)
+      match /private/{docId} {
+        allow get: if isValidId(uid) && isValidId(docId) && docId == 'contact'
+          && (isAdmin() || (isVerified() && request.auth.uid == uid));
+        allow list: if false;
+        allow create: if isVerified()
+          && isValidId(uid) && isValidId(docId) && docId == 'contact'
+          && isValidUserContact(incoming(), uid)
+          && incoming().updatedAt == request.time
+          && (isAdmin() || request.auth.uid == uid);
+        allow update: if isValidId(uid) && isValidId(docId) && docId == 'contact'
+          && isValidUserContact(incoming(), uid)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && (isAdmin() || (isVerified() && request.auth.uid == uid))
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'phone', 'updatedAt']);
+        allow delete: if isValidId(uid) && isValidId(docId) && docId == 'contact' && isAdmin();
+      }
+    }
+
+    // --- Trusted Admin Registry (read-only from client SDK) ---
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isAdmin() || (isVerified() && request.auth.uid == uid));
+      allow list, create, update, delete: if false;
+    }
+  }
+}
