@@ -1,5 +1,8 @@
+import { useState } from 'react';
 import {
   ArrowUpRight,
+  ChevronDown,
+  Hash,
   Landmark,
   Users,
   GraduationCap,
@@ -46,6 +49,9 @@ export function PortalShowcase({
   onOpenAdminLogin,
   onSelectHashtag,
 }: PortalShowcaseProps) {
+  const [showHashtags, setShowHashtags] = useState(false);
+  const totalHashtags = SEO_HASHTAG_GROUPS.reduce((sum, g) => sum + g.tags.length, 0);
+
   return (
     <>
       {/* National Leadership & Institutional Oversight */}
@@ -166,50 +172,64 @@ export function PortalShowcase({
         </div>
       </section>
 
-      {/* Single Unified, Auto-Adjusting Background-Optimized Hashtag Section */}
+      {/* Collapsed / Hidden Separate Hashtags Section (expandable on demand; SEO tags remain active in page head) */}
       <section
         id="all-hashtags"
         aria-label="All loan, business loan, government loan, and agriculture scheme hashtags"
-        className="relative overflow-hidden bg-[#ECE6DC]/65 border-t border-[#DFD6C7] py-10 sm:py-12"
+        className="bg-[#ECE6DC]/60 border-t border-[#DFD6C7]"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-6">
-            <div>
-              <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-[#01411C]/65">
-                Search &amp; Discovery Topics
-              </p>
-              <h2 className="font-display text-2xl sm:text-[28px] font-medium text-[#1D1F22]/85 tracking-tight">
+          <button
+            type="button"
+            onClick={() => setShowHashtags((prev) => !prev)}
+            aria-expanded={showHashtags}
+            aria-controls="hashtags-panel"
+            className="w-full py-4 flex items-center justify-between gap-4 text-left cursor-pointer group"
+          >
+            <span className="inline-flex items-center gap-2 text-[12.5px] font-medium text-[#52565E] group-hover:text-[#01411C] transition-colors">
+              <Hash className="w-3.5 h-3.5 text-[#0F5C4D] shrink-0" />
+              <span>
                 {lang === 'ur'
-                  ? 'قرضہ، کاروبار، سرکاری اور زرعی تلاش کے تمام ٹیگز'
-                  : 'All loan, business, govt & agri finance hashtags'}
-              </h2>
-            </div>
-            <p className="text-[12px] text-[#6B6F76]/85">
-              Click any topic to filter matching schemes automatically.
-            </p>
-          </div>
+                  ? `قرضہ اور کاروباری تلاش کے ٹیگز (${totalHashtags})`
+                  : `Search Topics & Loan Hashtags (${totalHashtags})`}
+              </span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#0F5C4D] shrink-0">
+              <span>{showHashtags ? (lang === 'ur' ? 'چھپائیں' : 'Hide') : (lang === 'ur' ? 'دیکھیں' : 'Show')}</span>
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-200 ${
+                  showHashtags ? 'rotate-180' : ''
+                }`}
+              />
+            </span>
+          </button>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-x-6 gap-y-5">
-            {SEO_HASHTAG_GROUPS.map((group) => (
-              <div key={group.label} className="min-w-0">
-                <h3 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#01411C]/60 mb-2">
-                  {group.label}
-                </h3>
-                <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-[11.5px] leading-relaxed text-[#4B504D]/75">
-                  {group.tags.map((tag) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => onSelectHashtag?.(hashtagToSearchTerm(tag))}
-                      className="hover:text-[#01411C] hover:underline underline-offset-2 transition-colors text-left cursor-pointer"
-                    >
-                      {tag}
-                    </button>
-                  ))}
+          {showHashtags && (
+            <div
+              id="hashtags-panel"
+              className="pb-8 pt-2 border-t border-[#DFD6C7]/70 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-x-6 gap-y-5"
+            >
+              {SEO_HASHTAG_GROUPS.map((group) => (
+                <div key={group.label} className="min-w-0">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#01411C]/65 mb-2">
+                    {group.label}
+                  </h3>
+                  <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-[11.5px] leading-relaxed text-[#4B504D]/80">
+                    {group.tags.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => onSelectHashtag?.(hashtagToSearchTerm(tag))}
+                        className="hover:text-[#01411C] hover:underline underline-offset-2 transition-colors text-left cursor-pointer"
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

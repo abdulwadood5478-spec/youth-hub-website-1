@@ -33,11 +33,26 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
+    function isPermanentAdminEmail(email) {
+      return email is string && email.lower() in [
+        'moeezjutt2000@gmail.com',
+        'abdulwadood5478@gmail.com'
+      ];
+    }
+
     function isAdmin() {
+      return isVerified() && isPermanentAdminEmail(request.auth.token.email);
+    }
+
+    function isPartner() {
       return isVerified() && (
-        request.auth.token.email == 'moeezjutt2000@gmail.com' ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        exists(/databases/$(database)/documents/partners/$(request.auth.uid))
       );
+    }
+
+    function isProtectedUserUid(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid)/private/contact)
+        && isPermanentAdminEmail(get(/databases/$(database)/documents/users/$(uid)/private/contact).data.email);
     }
 
     function isValidTierRates(rates) {
@@ -131,7 +146,7 @@ service cloud.firestore {
         && data.uid is string && data.uid == uid && isValidId(data.uid)
         && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 80
         && data.province is string && data.province.size() <= 48
-        && data.role in ['user', 'admin']
+        && data.role in ['user', 'partner']
         && data.status in ['active', 'suspended']
         && data.createdAt is timestamp
         && data.lastLoginAt is timestamp;
@@ -174,8 +189,8 @@ service cloud.firestore {
     match /applications/{trackingId} {
       // Anyone with the exact DYH-YYYY-XXXX ID can view its status (no PII stored here)
       allow get: if isValidTrackingId(trackingId);
-      // List strictly scoped: Admins see ALL applications together; users see only their own
-      allow list: if isAdmin() || (isVerified() && resource.data.ownerUid == request.auth.uid);
+      // List strictly scoped: Permanent Admins & Partners see ALL applications; users see only their own
+      allow list: if isAdmin() || isPartner() || (isVerified() && resource.data.ownerUid == request.auth.uid);
 
       allow create: if isVerified()
         && isValidTrackingId(trackingId)
@@ -195,7 +210,7 @@ service cloud.firestore {
         && incoming().ownerUid == existing().ownerUid
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && isAdmin()
+        && (isAdmin() || isPartner())
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'status', 'officerNote', 'timeline', 'updatedAt'
         ]);
@@ -243,7 +258,8 @@ service cloud.firestore {
         && incoming().uid == existing().uid
         && incoming().createdAt == existing().createdAt
         && (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'status', 'fullName', 'province', 'lastLoginAt'])) ||
+          (isAdmin() && !isProtectedUserUid(uid)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'status', 'fullName', 'province', 'lastLoginAt'])) ||
           (isVerified() && request.auth.uid == uid
             && incoming().role == existing().role
             && incoming().status == existing().status
@@ -251,7 +267,8 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'province', 'lastLoginAt']))
         );
 
-      allow delete: if isValidId(uid) && isAdmin();
+      // Permanent admins can NEVER be deleted by anyone
+      allow delete: if isValidId(uid) && isAdmin() && !isProtectedUserUid(uid);
 
       // Split User Private Contact Subcollection (Owner or Admin only)
       match /private/{docId} {
@@ -273,10 +290,15 @@ service cloud.firestore {
       }
     }
 
-    // --- Trusted Admin Registry (read-only from client SDK) ---
-    match /admins/{uid} {
+    // --- Trusted Partner Registry (read-only from client SDK; cannot remove or edit permanent admins) ---
+    match /partners/{uid} {
       allow get: if isValidId(uid) && (isAdmin() || (isVerified() && request.auth.uid == uid));
       allow list, create, update, delete: if false;
+    }
+
+    // --- Legacy Admin Registry (strictly locked down; only permanent emails hold admin rights) ---
+    match /admins/{uid} {
+      allow get, list, create, update, delete: if false;
     }
   }
 }

@@ -26,7 +26,10 @@ import {
   updateApplicationStatusByAdmin,
   updateUserByAdmin,
 } from '../lib/firestoreStore';
-import { ADMIN_EMAIL } from '../lib/firebase';
+import {
+  isPermanentAdminEmail,
+  PERMANENT_ADMIN_EMAILS,
+} from '../lib/firebase';
 import { formatPkr } from '../utils/finance';
 
 type AdminTab = 'settings' | 'users' | 'applications' | 'security';
@@ -147,26 +150,34 @@ export function AdminDashboardModal({
   };
 
   const updateUser = async (
-    id: string,
-    patch: { role?: 'user' | 'admin'; status?: 'active' | 'suspended' }
+    target: AuthUser,
+    patch: { role?: 'user' | 'partner'; status?: 'active' | 'suspended' }
   ) => {
+    if (isPermanentAdminEmail(target.email)) {
+      setError('Permanent administrators cannot be modified, demoted, or suspended.');
+      return;
+    }
     setError(null);
     setSuccess(null);
     try {
-      await updateUserByAdmin(id, patch);
-      setUsers((prev) => prev.map((u) => (u.id === id ? { ...u, ...patch } : u)));
+      await updateUserByAdmin(target.id, patch, target.email);
+      setUsers((prev) => prev.map((u) => (u.id === target.id ? { ...u, ...patch } : u)));
       setSuccess('User record updated in cloud database.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to update user.');
     }
   };
 
-  const removeUser = async (id: string) => {
+  const removeUser = async (target: AuthUser) => {
+    if (isPermanentAdminEmail(target.email)) {
+      setError('Permanent administrators cannot be removed.');
+      return;
+    }
     setError(null);
     setSuccess(null);
     try {
-      await deleteUserByAdmin(id);
-      setUsers((prev) => prev.filter((u) => u.id !== id));
+      await deleteUserByAdmin(target.id, target.email);
+      setUsers((prev) => prev.filter((u) => u.id !== target.id));
       setSuccess('User removed from cloud database.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to remove user.');
@@ -517,52 +528,74 @@ export function AdminDashboardModal({
                       </td>
                     </tr>
                   ) : (
-                    users.map((u) => (
-                      <tr key={u.id}>
-                        <td className="py-3 px-4">
-                          <div className="font-semibold text-[#111827]">{u.fullName}</div>
-                          <div className="text-[12px] text-[#6B7280]">{u.email}</div>
-                        </td>
-                        <td className="py-3 px-4 text-[#4B5563]">{u.province}</td>
-                        <td className="py-3 px-4">
-                          <select
-                            value={u.role}
-                            onChange={(e) =>
-                              updateUser(u.id, { role: e.target.value as 'user' | 'admin' })
-                            }
-                            className="h-8 px-2 rounded border border-gray-200 bg-white text-[12.5px] font-medium"
-                          >
-                            <option value="user">Regular User</option>
-                            <option value="admin">Admin</option>
-                          </select>
-                        </td>
-                        <td className="py-3 px-4">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              updateUser(u.id, {
-                                status: u.status === 'active' ? 'suspended' : 'active',
-                              })
-                            }
-                            className={`text-[12.5px] font-semibold cursor-pointer hover:underline ${
-                              u.status === 'active' ? 'text-[#0B6B4F]' : 'text-red-700'
-                            }`}
-                          >
-                            {u.status === 'active' ? 'Active' : 'Suspended'}
-                          </button>
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <button
-                            type="button"
-                            onClick={() => removeUser(u.id)}
-                            aria-label={`Remove ${u.email}`}
-                            className="inline-flex items-center justify-center w-8 h-8 rounded text-gray-500 hover:text-red-700 hover:bg-red-50 cursor-pointer"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </td>
-                      </tr>
-                    ))
+                    users.map((u) => {
+                      const lockedAdmin = isPermanentAdminEmail(u.email);
+                      return (
+                        <tr key={u.id}>
+                          <td className="py-3 px-4">
+                            <div className="font-semibold text-[#111827]">{u.fullName}</div>
+                            <div className="text-[12px] text-[#6B7280]">{u.email}</div>
+                          </td>
+                          <td className="py-3 px-4 text-[#4B5563]">{u.province}</td>
+                          <td className="py-3 px-4">
+                            {lockedAdmin ? (
+                              <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#013D1C]">
+                                <ShieldCheck className="w-3.5 h-3.5" />
+                                Permanent Admin
+                              </span>
+                            ) : (
+                              <select
+                                value={u.role === 'partner' ? 'partner' : 'user'}
+                                onChange={(e) =>
+                                  updateUser(u, { role: e.target.value as 'user' | 'partner' })
+                                }
+                                className="h-8 px-2 rounded border border-gray-200 bg-white text-[12.5px] font-medium"
+                              >
+                                <option value="user">Regular User</option>
+                                <option value="partner">Partner (Cannot Edit Admins)</option>
+                              </select>
+                            )}
+                          </td>
+                          <td className="py-3 px-4">
+                            {lockedAdmin ? (
+                              <span className="text-[12.5px] font-semibold text-[#0B6B4F]">
+                                Active (Locked)
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateUser(u, {
+                                    status: u.status === 'active' ? 'suspended' : 'active',
+                                  })
+                                }
+                                className={`text-[12.5px] font-semibold cursor-pointer hover:underline ${
+                                  u.status === 'active' ? 'text-[#0B6B4F]' : 'text-red-700'
+                                }`}
+                              >
+                                {u.status === 'active' ? 'Active' : 'Suspended'}
+                              </button>
+                            )}
+                          </td>
+                          <td className="py-3 px-4 text-right">
+                            {lockedAdmin ? (
+                              <span className="text-[11.5px] font-medium text-[#6B7280]">
+                                Protected
+                              </span>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => removeUser(u)}
+                                aria-label={`Remove ${u.email}`}
+                                className="inline-flex items-center justify-center w-8 h-8 rounded text-gray-500 hover:text-red-700 hover:bg-red-50 cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -581,9 +614,15 @@ export function AdminDashboardModal({
                   <span className="font-mono text-[13px] font-semibold">Cloud Firestore</span> database — shared across AI Studio, GitHub-connected Cloudflare Pages deployments, and every mobile or desktop visitor.
                 </p>
                 <p>
-                  Administrator access is protected directly by verified Google Sign-In for{' '}
-                  <span className="font-mono text-[13px] font-semibold">{ADMIN_EMAIL}</span> and enforced server-side by deployed{' '}
-                  <span className="font-mono text-[13px]">firestore.rules</span>. Raw applicant emails and phone numbers are isolated inside private subcollections.
+                  Permanent administrator access is strictly locked server-side to verified Google Sign-In for:
+                </p>
+                <ul className="list-disc list-inside font-mono text-[13px] font-semibold text-[#013D1C] space-y-1">
+                  {PERMANENT_ADMIN_EMAILS.map((em) => (
+                    <li key={em}>{em}</li>
+                  ))}
+                </ul>
+                <p className="text-[13px] text-[#52565E]">
+                  No other account can be promoted to admin, and neither permanent administrator can be demoted, suspended, or removed — including by future Partner accounts. Raw applicant emails and phone numbers remain isolated inside private subcollections.
                 </p>
               </div>
             </div>

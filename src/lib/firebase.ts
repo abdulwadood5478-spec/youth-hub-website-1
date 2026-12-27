@@ -11,7 +11,27 @@ export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-export const ADMIN_EMAIL = 'moeezjutt2000@gmail.com';
+export const PERMANENT_ADMIN_EMAILS = [
+  'moeezjutt2000@gmail.com',
+  'abdulwadood5478@gmail.com',
+] as const;
+
+// Add partner email(s) here when provided (partners cannot remove or modify permanent admins)
+export const PARTNER_EMAILS: readonly string[] = [];
+
+export const ADMIN_EMAIL = PERMANENT_ADMIN_EMAILS[0];
+
+export function isPermanentAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const clean = email.trim().toLowerCase();
+  return (PERMANENT_ADMIN_EMAILS as readonly string[]).includes(clean);
+}
+
+export function isPartnerEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const clean = email.trim().toLowerCase();
+  return PARTNER_EMAILS.some((p) => p.trim().toLowerCase() === clean);
+}
 
 export enum OperationType {
   CREATE = 'create',

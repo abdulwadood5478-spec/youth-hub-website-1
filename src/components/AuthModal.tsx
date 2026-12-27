@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { signInWithPopup } from 'firebase/auth';
 import { X, AlertCircle, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { AuthUser } from '../types';
-import { auth, googleProvider, ADMIN_EMAIL } from '../lib/firebase';
+import { auth, googleProvider, PERMANENT_ADMIN_EMAILS } from '../lib/firebase';
 import { syncSignedInUserProfile } from '../lib/firestoreStore';
 
 interface AuthModalProps {
@@ -39,7 +39,7 @@ export function AuthModal({
       );
       if (isAdminPrompt && synced.role !== 'admin') {
         setError(
-          `Signed in as ${synced.email}. Only the authorized administrator account (${ADMIN_EMAIL}) can open the Admin Control Center.`
+          `Signed in as ${synced.email}. Only the permanent administrator accounts (${PERMANENT_ADMIN_EMAILS.join(', ')}) can open the Admin Control Center.`
         );
         onAuthenticated(synced);
         return;

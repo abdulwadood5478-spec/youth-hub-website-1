@@ -21,10 +21,10 @@ import {
   SystemSettings,
 } from '../types';
 import {
-  ADMIN_EMAIL,
   auth,
   db,
   handleFirestoreError,
+  isPermanentAdminEmail,
   OperationType,
 } from './firebase';
 
@@ -48,7 +48,7 @@ export const DEFAULT_PORTAL_SETTINGS: SystemSettings = {
 };
 
 export function isFirebaseAdminEmail(email?: string | null, verified?: boolean): boolean {
-  return Boolean(verified && email && email.toLowerCase() === ADMIN_EMAIL);
+  return Boolean(verified && isPermanentAdminEmail(email));
 }
 
 function toIsoString(val: unknown): string {
@@ -223,6 +223,11 @@ export async function listUsersForAdmin(): Promise<AuthUser[]> {
       } catch {
         // Skip private contact if unreadable
       }
+      const mappedRole: 'user' | 'partner' | 'admin' = isPermanentAdminEmail(email)
+        ? 'admin'
+        : data.role === 'partner'
+        ? 'partner'
+        : 'user';
       results.push({
         id: d.id,
         fullName: String(data.fullName ?? 'Applicant'),
@@ -230,8 +235,12 @@ export async function listUsersForAdmin(): Promise<AuthUser[]> {
         phone,
         province: String(data.province ?? ''),
         cnicLast4: '',
-        role: data.role === 'admin' ? 'admin' : 'user',
-        status: data.status === 'suspended' ? 'suspended' : 'active',
+        role: mappedRole,
+        status: isPermanentAdminEmail(email)
+          ? 'active'
+          : data.status === 'suspended'
+          ? 'suspended'
+          : 'active',
         createdAt: toIsoString(data.createdAt),
         lastLoginAt: data.lastLoginAt ? toIsoString(data.lastLoginAt) : null,
       });
@@ -244,8 +253,12 @@ export async function listUsersForAdmin(): Promise<AuthUser[]> {
 
 export async function updateUserByAdmin(
   uid: string,
-  patch: { role?: 'user' | 'admin'; status?: 'active' | 'suspended' }
+  patch: { role?: 'user' | 'partner'; status?: 'active' | 'suspended' },
+  targetEmail?: string
 ): Promise<void> {
+  if (isPermanentAdminEmail(targetEmail)) {
+    throw new Error('Permanent administrators cannot be modified, demoted, or suspended.');
+  }
   const path = `users/${uid}`;
   try {
     await updateDoc(doc(db, 'users', uid), {
@@ -258,7 +271,10 @@ export async function updateUserByAdmin(
   }
 }
 
-export async function deleteUserByAdmin(uid: string): Promise<void> {
+export async function deleteUserByAdmin(uid: string, targetEmail?: string): Promise<void> {
+  if (isPermanentAdminEmail(targetEmail)) {
+    throw new Error('Permanent administrators cannot be removed.');
+  }
   const path = `users/${uid}`;
   try {
     await deleteDoc(doc(db, 'users', uid, 'private', 'contact'));

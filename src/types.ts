@@ -1,4 +1,4 @@
-export type UserRole = 'user' | 'admin';
+export type UserRole = 'user' | 'partner' | 'admin';
 
 export type LanguageMode = 'en' | 'ur';
 
