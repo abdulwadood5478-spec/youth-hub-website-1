@@ -2,7 +2,7 @@
 
 ## Core Invariants
 1. **Default Deny**: All unknown Firestore paths are denied (`allow read, write: if false`).
-2. **Admin Identity**: Only verified Google accounts matching `moeezjutt2000@gmail.com` (`email_verified == true`) or holding a trusted `/admins/{uid}` document satisfy `isAdmin()`.
+2. **Admin Identity**: Only verified Google accounts matching the permanent admin emails (`moeezjutt2000@gmail.com` or `abdulwadood5478@gmail.com`, `email_verified == true`) satisfy `isAdmin()`. Neither permanent admin can be demoted, suspended, or removed.
 3. **Self-Assigned Role Prevention**: A user creating `/users/{uid}` MUST set `role == 'user'`, `status == 'active'`, and `uid == request.auth.uid`. Users can never elevate their own role or unsuspend themselves.
 4. **PII Isolation**: Raw `email` and `phone` live strictly under `/applications/{trackingId}/private/contact` and `/users/{uid}/private/contact`, never on public-readable documents.
 5. **No Public List Scraping**: `allow list` on `/applications` requires `isAdmin()` or `resource.data.ownerUid == request.auth.uid`. Unauthenticated users may only fetch a single application by exact `DYH-YYYY-XXXX` ID (`allow get`).

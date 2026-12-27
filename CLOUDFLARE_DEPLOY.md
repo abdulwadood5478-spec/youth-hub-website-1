@@ -28,5 +28,5 @@ This project is pre-configured to build and deploy cleanly on **Cloudflare Pages
 - All applications, status updates, registered users, and portal settings (including your live **Apply Now** link and markup rates) are stored centrally in **Cloud Firestore** — NOT inside individual browsers.
 - Every visitor on desktop, mobile, AI Studio, or Cloudflare Pages connects to the same shared database.
 - **Important after your first Cloudflare Pages deploy**: Open the **Firebase Console** → **Authentication** → **Settings** → **Authorized domains**, and add your new Cloudflare Pages domain (e.g. `your-site.pages.dev`) so **Continue with Google** sign-in works seamlessly on the live domain.
-- Your administrator account (`moeezjutt2000@gmail.com`) automatically sees **all submitted applications together** in the Admin Control Center.
+- Your permanent administrator accounts (`moeezjutt2000@gmail.com` and `abdulwadood5478@gmail.com`) automatically see **all submitted applications together** in the Admin Control Center.
 

@@ -276,7 +276,7 @@ export default function App() {
         onClose={() => setAuthOpen(false)}
         onAuthenticated={(authedUser) => {
           setUser(authedUser);
-          if (authedUser.role === 'admin' && authInitialView === 'admin') {
+          if (authedUser.role === 'admin') {
             setAdminOpen(true);
           }
         }}

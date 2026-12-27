@@ -176,7 +176,11 @@ export async function syncSignedInUserProfile(
     }
 
     const d = snap.data();
-    await updateDoc(userRef, { lastLoginAt: serverTimestamp() });
+    try {
+      await updateDoc(userRef, { lastLoginAt: serverTimestamp() });
+    } catch {
+      // Do not block verified sign-in on non-critical lastLoginAt timestamp refresh
+    }
     let phone = '';
     try {
       const cSnap = await getDoc(doc(db, 'users', uid, 'private', 'contact'));
@@ -184,8 +188,11 @@ export async function syncSignedInUserProfile(
     } catch {
       // Ignore if private contact doc missing
     }
-    const role: 'admin' | 'user' =
-      adminByEmail || d.role === 'admin' ? 'admin' : 'user';
+    const role: 'admin' | 'partner' | 'user' = adminByEmail
+      ? 'admin'
+      : d.role === 'partner'
+      ? 'partner'
+      : 'user';
 
     return {
       id: uid,
@@ -195,7 +202,7 @@ export async function syncSignedInUserProfile(
       province: String(d.province ?? 'Punjab'),
       cnicLast4: '',
       role,
-      status: d.status === 'suspended' ? 'suspended' : 'active',
+      status: adminByEmail ? 'active' : d.status === 'suspended' ? 'suspended' : 'active',
       createdAt: toIsoString(d.createdAt),
       lastLoginAt: new Date().toISOString(),
     };

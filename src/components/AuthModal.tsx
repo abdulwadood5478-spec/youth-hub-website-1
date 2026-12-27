@@ -108,8 +108,11 @@ export function AuthModal({
             </div>
             <p className="text-[13px] text-[#52565E]">
               {isAdminPrompt
-                ? 'Sign in with your verified administrator Google account to view every application submitted by all visitors, update statuses, and configure the live Apply Now link.'
-                : 'Sign in with Google to save your pre-qualification applications to the central cloud database and track them seamlessly on mobile, desktop, and Cloudflare Pages.'}
+                ? 'Sign in with either approved permanent administrator Google account to view every application submitted by all visitors, update statuses, and configure the live Apply Now link.'
+                : 'Sign in with Google to save your pre-qualification applications to the central cloud database. Signing in with either approved admin account opens the Admin Control Center automatically.'}
+            </p>
+            <p className="text-[11.5px] text-[#013D1C] font-mono bg-[#F3F6F1] border border-[#D4E2D8] rounded-lg px-3 py-2 break-all">
+              Approved Admins: {PERMANENT_ADMIN_EMAILS.join(' · ')}
             </p>
           </div>
 
